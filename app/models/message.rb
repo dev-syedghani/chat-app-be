@@ -6,6 +6,7 @@ class Message < ApplicationRecord
 
   after_create_commit :broadcast_message
   after_create_commit :enqueue_notifications
+  after_create_commit :notify_mentions
   after_create_commit :archive_to_dynamodb
 
   private
@@ -36,6 +37,29 @@ class Message < ApplicationRecord
       unread = Notification.where(user_id: recipient.id, read: false).count
       Rails.logger.info "[NOTIF] broadcasting to user_#{recipient.id} count=#{unread}"
       ActionCable.server.broadcast("user_#{recipient.id}", {
+        type:         'notification',
+        unread_count: unread,
+        notification: notif.as_json(only: %i[id title body notifiable_type notifiable_id created_at])
+      })
+    end
+  end
+
+  def notify_mentions
+    usernames = content.scan(/@(\w+)/).flatten.map(&:downcase).uniq
+    return if usernames.empty?
+
+    User.where(username: usernames).where.not(id: user_id).find_each do |mentioned|
+      title = "#{user.name} mentioned you in #{conversation_label(conversation)}"
+      notif = Notification.create!(
+        user_id:         mentioned.id,
+        title:           title,
+        body:            content.truncate(100),
+        notifiable_type: conversation_type,
+        notifiable_id:   conversation_id,
+        read:            false
+      )
+      unread = Notification.where(user_id: mentioned.id, read: false).count
+      ActionCable.server.broadcast("user_#{mentioned.id}", {
         type:         'notification',
         unread_count: unread,
         notification: notif.as_json(only: %i[id title body notifiable_type notifiable_id created_at])
