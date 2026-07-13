@@ -17,6 +17,8 @@ class Message < ApplicationRecord
       type:    'message',
       message: as_broadcast_json
     })
+  rescue => e
+    Rails.logger.error("[broadcast_message] failed for message #{id}: #{e.message}")
   end
 
   def enqueue_notifications
@@ -42,6 +44,8 @@ class Message < ApplicationRecord
         notification: notif.as_json(only: %i[id title body notifiable_type notifiable_id created_at])
       })
     end
+  rescue => e
+    Rails.logger.error("[enqueue_notifications] failed for message #{id}: #{e.message}")
   end
 
   def notify_mentions
@@ -65,10 +69,12 @@ class Message < ApplicationRecord
         notification: notif.as_json(only: %i[id title body notifiable_type notifiable_id created_at])
       })
     end
+  rescue => e
+    Rails.logger.error("[notify_mentions] failed for message #{id}: #{e.message}")
   end
 
   def archive_to_dynamodb
-    ArchiveMessageJob.perform_now(id)
+    ArchiveMessageJob.perform_later(id)
   end
 
   def conversation_label(convo)
