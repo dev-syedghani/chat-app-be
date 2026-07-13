@@ -15,12 +15,11 @@ class DirectConversationsController < ApplicationController
 
   def create
     other = User.find(params[:user_id])
-    # Find existing conversation between these two users
     convo = DirectConversation
       .joins(:direct_conversation_participations)
-      .where(direct_conversation_participations: { user_id: current_user.id })
-      .joins(:direct_conversation_participations)
-      .where(direct_conversation_participations: { user_id: other.id })
+      .where(direct_conversation_participations: { user_id: [current_user.id, other.id] })
+      .group(:id)
+      .having("COUNT(direct_conversation_participations.id) = 2")
       .first
 
     unless convo
