@@ -39,7 +39,7 @@ gem 'bcrypt', '~> 3.1.7'
 gem 'aws-sdk-sns'
 gem 'aws-sdk-sqs'
 gem 'aws-sdk-dynamodb'
-gem 'redis', '~> 5.0'
+gem 'redis', '~> 6.0'
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
